@@ -22,3 +22,11 @@ Flag = R1 and (R2 or R3) and not R5.
 
 Pass: all 3 counted stealers flagged and 0 of 3 benign flagged. Anything else is a fail and is reported as one.
 Static only: samples stay zipped until decoded in an isolated folder, are never installed or run, and only hashes are kept in git.
+
+## Deviations (recorded before running the rules)
+- QKSMS and Telegram FOSS are no longer on F-Droid; Simple SMS was renamed. Used the direct successors in the same roles:
+  QUIK SMS (dev.octoshrimpy.quik.fdroid, a QKSMS fork), Fossify Messages (org.fossify.messages, formerly Simple SMS),
+  Telegram X FOSS (org.thunderdog.challegram).
+- All 4 malware APKs had tampered ZIP headers (bogus compression methods, fake encryption flags) that made apktool
+  refuse them. They were rewritten with repair_zip.py, which reads entries the way Android does. The gas-bill sample
+  also has a corrupt resources.arsc, so its code was decoded without resources; manifests are read with androguard.
