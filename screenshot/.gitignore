@@ -1,0 +1,7 @@
+data/
+private/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.heic
