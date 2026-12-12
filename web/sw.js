@@ -1,7 +1,7 @@
 // Offline after the first visit. App files: network first, so a new deploy shows up at once.
 // Pyodide files: cache first, they never change for a pinned version.
 // shortcut: text share only; sharing an image needs a POST share_target handled here, add it if people ask.
-const CACHE = "kavach-v1";
+const CACHE = "kavach-v2";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const SHELL = ["./", "index.html", "app.js", "style.css", "manifest.webmanifest", "vendor/jsQR.js", "icons/icon.svg",
   ...["__init__", "analyze", "facts", "links", "sms", "upi"].map((n) => `kavach/${n}.py`), // same list as ENGINE in app.js
@@ -21,7 +21,8 @@ self.addEventListener("fetch", (e) => {
     })));
   } else if (new URL(req.url).origin === location.origin) {
     e.respondWith(fetch(req).then((res) => {
-      if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone()));
+      // key without the query: a shared message arrives as ?text=..., and it must not be stored on the phone
+      if (res.ok) caches.open(CACHE).then((c) => c.put(req.url.split("?")[0], res.clone()));
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true })));
   }
