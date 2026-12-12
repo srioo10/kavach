@@ -1,0 +1,19 @@
+[project]
+name = "kavach"
+version = "0.1.0"
+description = "Checks UPI QR codes, payment links and SMS from India for common scam signs"
+requires-python = ">=3.12"
+dependencies = ["opencv-python-headless", "numpy"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["kavach"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

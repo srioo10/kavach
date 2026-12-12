@@ -1,0 +1,63 @@
+# Kavach
+
+Kavach checks a UPI QR code, a `upi://` payment link or an SMS for the usual signs of Indian payment scams and
+prints a verdict (`info`, `caution` or `danger`) with one plain sentence per reason. It runs offline: no network
+calls, no LLM, nothing is executed. The design is in [DESIGN.md](DESIGN.md); this is step 1 of it.
+
+## Use
+
+```
+pip install -e '.[test]'
+python -m kavach "<sms text or upi:// link>"
+python -m kavach qr.png
+python -m pytest
+```
+
+From Python, `kavach.analyze(text_or_image_path)` returns a `Verdict(level, facts)`. Each `Fact` has a stable `id`
+(such as `upi.scan_to_pay`), a severity, the exact values that triggered it in `evidence`, and the sentence.
+
+## Example output
+
+These are real runs.
+
+```
+$ python -m kavach "Dear SBI user, your YONO account will be blocked today. Update your PAN card immediately: http://sbi-yono-kyc.in/update"
+Verdict: DANGER
+  [danger] It pressures you and then sends you to http://sbi-yono-kyc.in/update, which is not an official site. This is the usual phishing pattern.
+  [caution] It pushes a KYC, PAN or Aadhaar update ('Update your PAN'). Banks do not close accounts over an SMS about KYC.
+  [caution] It says 'account will be blocked'. This is pressure to make you act without thinking.
+  [caution] sbi-yono-kyc.in uses the name 'sbi' but is not on our list of that company's real websites.
+
+$ python -m kavach qr.png        # QR for upi://pay?pa=cashback.offer@ybl&pn=PhonePe%20Cashback&am=4999&cu=INR
+Verdict: DANGER
+  [danger] Scanning this QR SENDS ₹4,999 to cashback.offer@ybl (name: PhonePe Cashback). You never scan a QR to receive money.
+  [caution] The payee calls itself 'PhonePe Cashback', but the money goes to the UPI ID cashback.offer@ybl. Banks and government offices do not send refunds or rewards by QR.
+  [info] cashback.offer@ybl has no merchant code, so it is most likely a personal account, not a registered shop.
+
+$ python -m kavach "482913 is your OTP for txn of Rs.1,250.00 at AMAZON on HDFC Bank card XX1234. Do not share OTP with anyone. -HDFC Bank"
+Verdict: INFO
+  No warning signs found. This does not prove it is safe.
+```
+
+## What it checks
+
+- **UPI** (`kavach/upi.py`): a fixed amount (the QR sends money; it never receives it), a missing payee name, a payee
+  name that sounds like a bank, refund or reward, a currency other than INR, a broken URI or amount, and whether a
+  merchant code is present.
+- **Links** (`kavach/links.py`): short-link services, `.apk` downloads, bare IP addresses, punycode hosts, and
+  hosts that imitate a short list of real bank and government domains (near-miss spelling, the real domain used as
+  a subdomain, or the brand name on another domain).
+- **SMS** (`kavach/sms.py`): requests for an OTP or PIN, screen-sharing apps, "install this app", KYC/PAN updates,
+  power disconnection, e-challans, blocked accounts and reward points. Any of these plus a link to a site not on the
+  official list makes the verdict `danger`.
+
+Each analyzer is one table of `(id, severity, predicate, template)` rows. Adding a rule means adding a row.
+
+## Limits
+
+- English only. Hindi, Tamil and Hinglish lures are not matched yet.
+- The official domain list is short and kept by hand. A real bank site missing from it gets a `caution` if its name
+  contains a bank brand.
+- A shop's own checkout QR with a fixed amount is also called `danger`: the tool cannot tell who showed you the QR.
+- A clean verdict means no known sign was found, not that the message is safe. New wording slips through.
+- No APK analysis yet (step 2 of DESIGN.md).
