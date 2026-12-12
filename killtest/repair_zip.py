@@ -14,10 +14,28 @@ def entries(path):
             hdr = f.read(30)
             name_len, extra_len = struct.unpack("<HH", hdr[26:30])
             f.seek(info.header_offset + 30 + name_len + extra_len)
-            raw = f.read(info.compress_size)
-            # Android: deflate if method 8, anything else is read as stored.
-            data = zlib.decompress(raw, -15) if info.compress_type == zipfile.ZIP_DEFLATED else raw
-            yield info.filename, data, info.compress_type not in (0, 8) or info.flag_bits & 1
+            tampered = info.compress_type not in (0, 8) or info.flag_bits & 1
+            data = _read(f, info, tampered)
+            yield info.filename, data, tampered
+
+
+def _read(f, info, tampered):
+    start = f.tell()
+    if not tampered:
+        raw = f.read(info.compress_size)
+        return zlib.decompress(raw, -15) if info.compress_type == zipfile.ZIP_DEFLATED else raw
+    # Bogus method: the bytes are either deflated or stored, and either size field may be fake.
+    # Accept deflate only when it yields the declared size; otherwise read stored bytes.
+    # Seen in the wild: compressed size 0 (RTO sample) or smaller than the real stored length (gas-bill sample).
+    if 0 < info.compress_size != info.file_size:
+        try:
+            out = zlib.decompress(f.read(info.compress_size), -15)
+            if len(out) == info.file_size:
+                return out
+        except zlib.error:
+            pass
+        f.seek(start)
+    return f.read(info.file_size)  # Android reads stored data by its uncompressed size
 
 
 def repair(src, dst):
