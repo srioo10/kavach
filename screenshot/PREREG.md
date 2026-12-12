@@ -97,3 +97,16 @@ until the user supplies these:
    WhatsApp as a normal photo.
 6. **Where:** `~/kavach-shots-private/original/` and `~/kavach-shots-private/whatsapp/`, same file names. Not inside
    the kavach repo.
+
+## Amendment 1 (2026-12-12, before any image was collected)
+
+Collecting 45-60 fresh "payment successful" screens would take the user months of real payments. Changed so the
+genuine set can come from payment history:
+- Genuine set: 60-100 transaction-detail screens opened from payment history in the user's own UPI apps (at least 2
+  apps, at least 10 per app), plus any "payment successful" screens the user already has. Optional: a few Rs 1
+  transfers between the user's own accounts to add fresh success screens.
+- Fakes are made from the same screen type, so layout alone cannot give the answer: E1 and E2 are edits of genuine
+  history screens; GEN uses generator screens only if a generator offers a transaction-detail layout for that app,
+  otherwise GEN is dropped and the README says the test did not cover generator fakes.
+- Results are reported per screen type (history vs success) when both exist.
+Everything else (signals, thresholds set on genuine calibration images only, WhatsApp channel, pass bar) is unchanged.
