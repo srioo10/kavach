@@ -1,7 +1,20 @@
 # Kavach design
 
-Goal: someone in India forwards a suspicious APK, UPI QR, payment link or SMS and gets a plain verdict
+Goal: someone forwards a suspicious APK, UPI QR, payment link or SMS and gets a plain verdict
 (English, Hindi, Tamil) with the reasons. Static checks only: samples are never run, only hashes are stored.
+
+## Scope: global engine, region packs
+
+The engine is global. Region-specific knowledge lives in data packs, not code:
+
+| Part | Global | Per region (pack) |
+|---|---|---|
+| APK checks (permissions, SMS exfil, Telegram/Firebase C2, accessibility abuse) | yes | |
+| Link checks (shorteners, raw IPs, punycode, .apk links) | yes | official domain list |
+| SMS lures | | phrases per language |
+| Payment QR | EMVCo merchant QR (basis of PIX, QRIS, PayNow, ...) | UPI deep links (India) |
+
+India is the first pack (English, Hindi, Hinglish, Tamil; UPI; .bank.in / gov.in domains). A new country is a new pack file.
 
 ## Shape
 
