@@ -1,7 +1,7 @@
 # Kavach
 
-Kavach checks a UPI QR code, a `upi://` payment link or an SMS for the usual signs of Indian payment scams and
-prints a verdict (`info`, `caution` or `danger`) with one plain sentence per reason. It runs offline: no network
+Kavach checks a UPI QR code, a `upi://` payment link or an SMS for the usual signs of a scam and prints a
+verdict (`info`, `caution` or `danger`) with one plain sentence per reason. It runs offline: no network
 calls, no LLM, nothing is executed. The design is in [DESIGN.md](DESIGN.md); this is step 1 of it.
 
 ## Use it
@@ -69,14 +69,31 @@ Verdict: INFO
   counted. The fact's `evidence` carries the detected language (`en`, `hi`, `hi-latn` or `ta`); the sentences are
   still English. Any lure plus a link to a site not on the official list makes the verdict `danger`.
 
-Each analyzer is one table of `(id, severity, predicate, template)` rows. Adding a rule means adding a row.
+Region knowledge lives in data-only packs in `kavach/packs/`, and all of them run on every message, since a
+message can come from anywhere:
+
+| Pack | Languages | Lures | Official sites |
+|---|---|---|---|
+| `intl` | English | OTP/PIN/verification-code requests, screen-sharing apps, install-this-app, blocked account or "suspicious activity", prizes, parcel held or fee due, tax refund | Google Play, Apple App Store |
+| `in` (India) | English, Hindi, Hinglish, Tamil | the above plus KYC/PAN/Aadhaar, power cut, e-challan; UPI payee words | Indian banks, gov.in sites, Paytm, PhonePe |
+| `us` | English | unpaid tolls (E-ZPass, SunPass, FasTrak), fake job offers | USPS, IRS, toll agencies, big US banks, PayPal |
+| `gb` | English | "Hi Mum, this is my new number" | GOV.UK, Royal Mail, Parcelforce, Evri, DPD, UK banks |
+| `br` (Brazil) | Portuguese | Pix sent by mistake, taxed parcel, fake bank call centre, WhatsApp code theft, CPF/refund | gov.br, Correios, big Brazilian banks, Nubank |
+| `es` (Spain, some Latin America) | Spanish | Correos customs fee, DGT fine, tax refund, "Hola mamá" new number, card blocked | Correos, DGT, Agencia Tributaria, Spanish banks, SAT (Mexico), Correos de Chile |
+
+The sources behind each new pack are listed in `docs/packs/`. Each analyzer is one table of
+`(id, severity, predicate, template)` rows. Adding a rule means adding a row; adding a country means adding a pack
+file.
 
 ## Limits
 
-- SMS lures are matched in English, Hindi, Hinglish and Tamil only. Tamil written in Latin script, Telugu, Bengali
-  and other languages are not matched. The Indic patterns are hand-written from common lure wording, not tested on a
-  corpus of real messages, so spelling variants slip through. Verdict sentences are English only.
-- The official domain list is short and kept by hand. A real bank site missing from it gets a `caution` if its name
+- SMS lures are matched in English, Hindi, Hinglish, Tamil, Portuguese and Spanish only. Tamil written in Latin
+  script, Telugu, Bengali, French, German and other languages are not matched. All patterns are hand-written from
+  official scam warnings and common wording, not tested on a corpus of real messages, so spelling variants slip
+  through. Verdict sentences are English only, whatever language the message is in.
+- Outside India the packs only know the brands and lures listed above. A US or UK bank not on the list is not
+  recognised as official, and a Brazilian "new number" message is not matched (no official source quoted it).
+- The official domain lists are short and kept by hand. A real bank site missing from it gets a `caution` if its name
   contains a bank brand.
 - A shop's own checkout QR with a fixed amount is also called `danger`: the tool cannot tell who showed you the QR.
 - A clean verdict means no known sign was found, not that the message is safe. New wording slips through.

@@ -320,3 +320,145 @@ def test_lure_does_not_match_across_sentences():
 def test_delivery_otp_on_a_call_is_still_danger():
     # written by us: the courier-scam version of the doorstep OTP
     assert analyze("Courier: share OTP on call with our delivery agent 9876543210 to reschedule").level == DANGER
+
+
+# --- region packs ----------------------------------------------------------
+# All packs run on every message. "quoted" messages are copied from the official source named next to them (see
+# docs/packs/<code>.md); everything marked "ours" was written by us to look like what those sources describe.
+
+# (message, expected level, fact id that must fire, lang of the sms facts)
+PACK_SCAMS = {
+    "us": [
+        # quoted: FBI IC3 PSA I-041224-PSA
+        ("(State Toll Service Name): We've noticed an outstanding toll amount of $12.51 on your record. To avoid a late "
+         "fee of $50.00, visit https://myturnpiketollservices.com to settle your balance.", DANGER, "sms.toll", "en"),
+        # quoted: FTC consumer alert, Sept 2020 (the link in it was blurred)
+        ("Thomas, we came across a parcel from March pending for you. Kindly claim ownership and schedule for deliver "
+         "here:", CAUTION, "sms.parcel_fee", "en"),
+        # ours: USPS redelivery fee (USPIS and FTC describe it)
+        ("USPS: Your package could not be delivered due to an incomplete address. Pay the $1.99 redelivery fee at "
+         "https://usps-redelivery.top/track", DANGER, "sms.parcel_fee", "en"),
+        # ours: IRS refund text (the IRS does not start contact by text)
+        ("IRS: You are eligible for a tax refund of $1,240. Verify your details at https://irs-refund-gov.com/claim",
+         DANGER, "sms.tax_refund", "en"),
+        # ours: fake fraud alert (FTC top text scams 2024)
+        ("Chase Alert: suspicious activity detected on your account. Call 1-888-555-0142 now to verify.", CAUTION,
+         "sms.account_blocked", "en"),
+        # ours: task job (FTC top text scams 2024)
+        ("Hi! We are hiring remote workers. Earn $300 a day rating products from home. Reply YES to learn more.",
+         CAUTION, "sms.job_offer", "en"),
+    ],
+    "gb": [
+        # quoted: Royal Mail "Spot the scam" examples
+        ("Your item intended to arrive tomorrow is now returned to our local facility. Visit [website] by [date]",
+         CAUTION, "sms.parcel_fee", "en"),
+        ("Your item is at our warehouse, where it will be held until [date]. Visit [website].", CAUTION,
+         "sms.parcel_fee", "en"),
+        ("As you may be aware, your package has now reached the customs office and requires customs duty payment to "
+         "proceed with the delivery process.", CAUTION, "sms.parcel_fee", "en"),
+        # quoted: PSNI "WhatsApp family impersonation scam"
+        ("Mum I've changed number from provider this is my new number you can delete my old number ok xx", CAUTION,
+         "sms.new_number", "en"),
+        ("Could you please help me with paying an invoice my account is blocked so I can't transfer anything", CAUTION,
+         "sms.account_blocked", "en"),
+        # ours: HMRC refund text (HMRC never sends refund news by text)
+        ("HMRC: You are due a tax refund of £326.40. Claim it now at https://hmrc-refund.uk-gov.help/claim", DANGER,
+         "sms.tax_refund", "en"),
+    ],
+    "br": [
+        # ours, all five, from the Febraban and Receita Federal descriptions in docs/packs/br.md
+        ("Oi, fiz um Pix errado pra você de R$ 350. Pode devolver para esta outra chave? 11987654321", CAUTION,
+         "sms.sent_by_mistake", "pt"),
+        ("Olá, aqui é do atendimento da loja. Para confirmar seu cadastro, me passa o código de 6 dígitos que chegou "
+         "por SMS.", DANGER, "sms.asks_otp", "pt"),
+        ("Correios: sua encomenda foi taxada. Pague a taxa de importação de R$ 39,90 em "
+         "https://correios-rastreio.top/pagar", DANGER, "sms.parcel_fee", "pt"),
+        ("Banco Itaú: identificamos uma compra suspeita e sua conta foi bloqueada. Ligue para 0800 000 1234.", CAUTION,
+         "sms.account_blocked", "pt"),
+        ("Receita Federal: você tem uma restituição de R$ 1.280,00 disponível. Acesse https://receita-restituicao.com/cpf",
+         DANGER, "sms.tax_refund", "pt"),
+    ],
+    "es": [
+        # quoted: INCIBE avisos and its smishing page
+        ("CORREOS, Estimado cliente, su paquete no se ha podido entregar el 07/06 porque no se han pagado las tasas de "
+         "aduana (2.64€), Siga las instrucciones :", CAUTION, "sms.parcel_fee", "es"),
+        ("La entrega de su paquete ha sido suspendida debido a que falta el número de la calle", CAUTION,
+         "sms.parcel_fee", "es"),
+        ("DGT: Último recordatorio antes del aumento de su multa pendiente de pago.", CAUTION, "sms.echallan", "es"),
+        ("Tienes un reembolso de impuestos de (xx,xx €). Verifica los datos en la web", CAUTION, "sms.tax_refund",
+         "es"),
+        ("Hola Mama, mi telefono se ha roto, este es mi nuevo número, enviame un mensaje por WhatsApp en cuanto puedas.",
+         CAUTION, "sms.new_number", "es"),
+        ("A partir del [dd/mm/aaaa] No puedes utilizar su Tarjeta. Tienes que activar el nuevo sistema de seguridad",
+         CAUTION, "sms.account_blocked", "es"),
+        # ours: the same customs-fee lure with a link
+        ("Correos: su envío está retenido. Pague 1,99 € de tasas de aduana en https://correos-envios.top/pago", DANGER,
+         "sms.parcel_fee", "es"),
+    ],
+}
+
+# ours, all of them: ordinary messages from each country
+PACK_BENIGN = {
+    "us": [
+        "USPS: Your item was delivered in or at the mailbox at 2:14 pm on December 12 in AUSTIN, TX 78701.",
+        "Your Venmo verification code is 482913. Don't share it with anyone.",
+        "Walgreens: Your prescription is ready for pickup at 123 Main St. Reply STOP to opt out.",
+        "Reminder: your dentist appointment is tomorrow at 10:30 AM. Reply C to confirm.",
+    ],
+    "gb": [
+        "Royal Mail: your parcel from ASOS will be delivered today between 10:15 and 11:15.",
+        "NHS: Your appointment at St Thomas' Hospital is on 15/01 at 09:40. To cancel call 020 7188 7188.",
+        "Hi Mum, running late, home by 7. Can you put the oven on?",
+        "Your Tesco order is confirmed for delivery on Saturday 13 Dec, 8am-9am. See tesco.com for details.",
+    ],
+    "br": [
+        "Seu código de verificação do Nubank é 482913. Não compartilhe este código com ninguém.",
+        "Correios: Objeto AB123456789BR saiu para entrega ao destinatário.",
+        "Você recebeu um Pix de R$ 50,00 de MARIA SILVA. Banco do Brasil",
+        "Oi mãe, cheguei bem. Te ligo mais tarde.",
+    ],
+    "es": [
+        "Correos: Tu envío PQ4B2C0123456 se entregará hoy. Consulta el seguimiento en correos.es",
+        "Tu código de verificación de BBVA es 482913. No lo compartas con nadie.",
+        "Hola mamá, llego a las 9, guárdame cena.",
+        "Su cita en el centro de salud es el 15/01 a las 10:30.",
+    ],
+}
+
+
+@pytest.mark.parametrize("sms, level, fact_id, lang",
+                         [case for cases in PACK_SCAMS.values() for case in cases])
+def test_pack_scams(sms, level, fact_id, lang):
+    result = analyze(sms)
+    assert result.level == level
+    assert fact_id in ids(result)
+    assert {f.evidence["lang"] for f in result.facts if f.id.startswith("sms.")} == {lang}
+
+
+@pytest.mark.parametrize("sms", [sms for cases in PACK_BENIGN.values() for sms in cases])
+def test_pack_benign_is_info(sms):
+    result = analyze(sms)
+    assert result.level == INFO, [f.text for f in result.facts]
+
+
+@pytest.mark.parametrize("url", ["https://www.usps.com/", "https://www.gov.uk/check-tax", "https://www.correios.com.br/",
+                                 "https://sede.agenciatributaria.gob.es/", "https://banco.santander.cl/",
+                                 "https://play.google.com/store/apps/details?id=com.example"])
+def test_pack_official_links(url):
+    assert [f.id for f in analyze_url(url)] == ["link.official"]
+
+
+@pytest.mark.parametrize("url, fact_id", [
+    ("https://usps.com-redelivery.top/", "link.lookalike"),
+    ("https://royalmaii.com/fee", "link.lookalike"),
+    ("https://correios.com.br.taxa-liberacao.top/", "link.lookalike"),
+    ("https://hmrc-refund.uk-gov.help/claim", "link.brand_name"),
+])
+def test_pack_bad_links(url, fact_id):
+    assert fact_id in {f.id for f in analyze_url(url)}
+
+
+@pytest.mark.parametrize("url", ["https://theirs.com", "https://pixabay.com", "https://groups.com"])
+def test_short_brand_needs_whole_label(url):
+    # "irs" inside "theirs", "ups.com" inside "groups.com" are not brand use
+    assert analyze_url(url) == []

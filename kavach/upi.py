@@ -1,3 +1,4 @@
+import importlib
 import re
 from decimal import Decimal, InvalidOperation
 from urllib.parse import parse_qs, urlsplit
@@ -5,11 +6,8 @@ from urllib.parse import parse_qs, urlsplit
 from kavach.facts import Severity, run_rules
 
 FIELDS = ("pa", "pn", "am", "cu", "tn", "mc", "mode")
-OFFICIAL_WORDS = re.compile(
-    r"\b(bank|refund|customer\s*care|kyc|govt|government|police|income\s*tax|electricity|"
-    r"cashback|reward|lottery|rbi|npci|sbi|hdfc|icici)\b",
-    re.I,
-)
+# UPI is India's, so the payee words live in the India pack ("in" is a keyword, hence importlib).
+OFFICIAL_WORDS = re.compile(importlib.import_module("kavach.packs.in").UPI_OFFICIAL_WORDS, re.I)
 
 
 def format_inr(amount):

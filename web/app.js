@@ -1,5 +1,7 @@
 // Runs the Python engine (kavach/*.py) in the browser with Pyodide. Nothing leaves the device.
-const ENGINE = ["__init__", "analyze", "facts", "links", "sms", "upi"]; // shortcut: hand-kept file list, add new engine modules here
+// shortcut: hand-kept file list, add new engine modules and packs here (packs also in kavach/packs/__init__.py CODES)
+const ENGINE = ["__init__", "analyze", "facts", "links", "sms", "upi",
+  ...["__init__", "intl", "in", "us", "gb", "br", "es"].map((n) => `packs/${n}`)];
 const HEADLINE = {
   danger: "Danger: this looks like a scam",
   caution: "Caution: be careful with this",
@@ -9,7 +11,7 @@ const $ = (id) => document.getElementById(id);
 
 const ready = (async () => {
   const py = await loadPyodide();
-  py.FS.mkdirTree("/engine/kavach");
+  py.FS.mkdirTree("/engine/kavach/packs");
   await Promise.all(ENGINE.map(async (name) => {
     const res = await fetch(`kavach/${name}.py`);
     if (!res.ok) throw new Error(`kavach/${name}.py: HTTP ${res.status}`);

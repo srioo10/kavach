@@ -14,7 +14,17 @@ The engine is global. Region-specific knowledge lives in data packs, not code:
 | SMS lures | | phrases per language |
 | Payment QR | EMVCo merchant QR (basis of PIX, QRIS, PayNow, ...) | UPI deep links (India) |
 
-India is the first pack (English, Hindi, Hinglish, Tamil; UPI; .bank.in / gov.in domains). A new country is a new pack file.
+Packs live in `kavach/packs/<code>.py` and are plain data: language detection regexes, negations ("do not share"),
+lure patterns per fact id and language, official domains, brand names, two-part suffixes and bare TLDs. The engine
+(`sms.py`, `links.py`) owns the fact ids, severities and English sentences in one `KINDS` table, plus everything
+generic: sentence splitting, negation windows, shorteners, raw IPs, punycode, look-alike and brand checks. A pack
+cannot add an if-branch; it can only add patterns under an id in `KINDS` (adding a new kind of lure is one row there).
+
+All packs are active at once, because a message can come from anywhere. Packs today: `intl` (English lures and app
+stores), `in` (India: English, Hindi, Hinglish, Tamil; UPI payee words; .bank.in / gov.in), `us`, `gb`, `br`
+(Portuguese, Pix) and `es` (Spain and some Latin America). Sources for the new packs are in `docs/packs/`. A new
+country is a new pack file, added to `CODES` in `kavach/packs/__init__.py` and to the file lists in `web/app.js` and
+`web/sw.js`. Verdict sentences stay English for now.
 
 ## Shape
 
