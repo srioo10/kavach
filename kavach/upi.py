@@ -2,8 +2,6 @@ import re
 from decimal import Decimal, InvalidOperation
 from urllib.parse import parse_qs, urlsplit
 
-import cv2
-
 from kavach.facts import Severity, run_rules
 
 FIELDS = ("pa", "pn", "am", "cu", "tn", "mc", "mode")
@@ -89,6 +87,8 @@ def analyze_uri(uri):
 
 def decode_qr(path):
     """Return the text of the first QR code in the image, or None."""
+    import cv2  # here, not at the top, so the engine imports without OpenCV (Pyodide in the browser)
+
     image = cv2.imread(str(path))
     if image is None:
         return None

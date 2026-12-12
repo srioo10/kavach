@@ -12,6 +12,13 @@ def _text_facts(text):
     return sms.analyze_text(text)
 
 
+def analyze_qr_text(text):
+    """Text decoded from a QR code -> UPI checks for upi:// codes, link checks for anything else."""
+    if text.strip().lower().startswith("upi:"):
+        return verdict(upi.analyze_uri(text))
+    return verdict(links.analyze_text(text))
+
+
 def analyze(text_or_image_path):
     """Image -> QR -> UPI or link checks; upi:// text -> UPI checks; anything else -> SMS and link checks."""
     path = Path(text_or_image_path)
@@ -20,7 +27,5 @@ def analyze(text_or_image_path):
         if decoded is None:
             return verdict([Fact("qr.unreadable", Severity.CAUTION, {"path": str(path)},
                                  "No QR code could be read from this image, so nothing was checked.")])
-        if decoded.strip().lower().startswith("upi:"):
-            return verdict(upi.analyze_uri(decoded))
-        return verdict(links.analyze_text(decoded))
+        return analyze_qr_text(decoded)
     return verdict(_text_facts(text_or_image_path))

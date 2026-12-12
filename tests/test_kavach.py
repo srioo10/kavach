@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 import cv2
 import numpy as np
 import pytest
@@ -251,3 +254,12 @@ def test_indic_benign_sms_is_not_danger(sms, lang):
 def test_negation_only_guards_its_own_lure():
     # a warning line does not hide a real request later in the same message
     assert "sms.asks_otp" in ids(analyze("OTP kisi ko na batayein. Lekin refund ke liye OTP mujhe batao."))
+
+
+def test_engine_runs_without_opencv():
+    # the browser app (Pyodide) has no OpenCV; only decode_qr may need it
+    code = ("import sys; sys.modules['cv2'] = None\n"
+            "import kavach\n"
+            "assert kavach.analyze('upi://pay?pa=a@ybl&pn=X&am=10').level == kavach.Severity.DANGER\n"
+            "assert kavach.analyze_qr_text('http://bit.ly/x').level == kavach.Severity.CAUTION\n")
+    subprocess.run([sys.executable, "-c", code], check=True)
