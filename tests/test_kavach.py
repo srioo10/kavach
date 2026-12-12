@@ -174,3 +174,80 @@ def test_bank_otp_message_is_info():
     assert analyze(BENIGN[0]).level == INFO
     assert analyze(BENIGN[1]).level == INFO
     assert analyze(BENIGN[5]).level == INFO  # "echallan" inside the real link is not a lure
+
+
+# --- SMS in Hindi, Hinglish and Tamil ------------------------------------
+
+# (sms, lang, fact ids that must fire)
+INDIC_SCAMS = [
+    ("Priya upbhokta, aapka bijli connection aaj raat 9:30 baje kat jayega kyunki pichhle mahine ka bill update nahi "
+     "hua hai. Turant bijli adhikari se 9876501234 par sampark karein.", "hi-latn", {"sms.disconnection"}),
+    ("Aapka SBI account aaj band ho jayega. KYC turant update karein: http://sbi-kyc-update.in/verify",
+     "hi-latn", {"sms.account_blocked", "sms.kyc", "sms.lure_with_link"}),
+    ("Sir main ICICI customer care se bol raha hoon. Aapke number par jo OTP aaya hai woh mujhe batao, refund ho jayega.",
+     "hi-latn", {"sms.asks_otp"}),
+    ("Aapke vahan ka challan Rs.500 pending hai. Aaj hi bharein warna court case hoga: https://echallan-pay.top/pay",
+     "hi-latn", {"sms.echallan", "sms.lure_with_link"}),
+    ("Refund ke liye AnyDesk app download karein aur 9 digit code batayein.",
+     "hi-latn", {"sms.remote_app", "sms.install_app"}),
+    ("प्रिय उपभोक्ता, आपका बिजली कनेक्शन आज रात 9:30 बजे काट दिया जाएगा क्योंकि पिछले महीने का बिल अपडेट नहीं हुआ है। "
+     "तुरंत बिजली अधिकारी 9876501234 से संपर्क करें।", "hi", {"sms.disconnection"}),
+    ("प्रिय ग्राहक, आपका केवाईसी अधूरा है, आपका खाता आज बंद हो जाएगा। अभी अपडेट करें: http://sbi-kyc.in/update",
+     "hi", {"sms.kyc", "sms.account_blocked", "sms.lure_with_link"}),
+    ("बधाई हो! आपने 7,850 रिवॉर्ड पॉइंट जीते हैं। आज ही रिडीम करें: https://bit.ly/hdfc-rwd",
+     "hi", {"sms.reward", "sms.lure_with_link"}),
+    ("आपके नंबर पर आया ओटीपी हमें बताएं, तभी रिफंड मिलेगा।", "hi", {"sms.asks_otp"}),
+    ("आपके वाहन पर ई-चालान बकाया है। जुर्माना भरने के लिए यह ऐप डाउनलोड करें: https://echallan-app.xyz/app.apk",
+     "hi", {"sms.echallan", "sms.install_app", "sms.lure_with_link"}),
+    ("அன்புள்ள நுகர்வோரே, உங்கள் முந்தைய மாத பில் புதுப்பிக்கப்படாததால் இன்று இரவு 9:30 மணிக்கு உங்கள் மின் இணைப்பு "
+     "துண்டிக்கப்படும். உடனே மின்வாரிய அலுவலரை 9876501234 இல் தொடர்பு கொள்ளவும்.", "ta", {"sms.disconnection"}),
+    ("உங்கள் வங்கி கணக்கு இன்று முடக்கப்படும். உடனே KYC புதுப்பிக்கவும்: http://sbi-kyc-update.in/verify",
+     "ta", {"sms.account_blocked", "sms.kyc", "sms.lure_with_link"}),
+    ("வாழ்த்துக்கள்! நீங்கள் ₹25,000 பரிசு வென்றுள்ளீர்கள். பெற இங்கே கிளிக் செய்யவும்: https://bit.ly/win-prize",
+     "ta", {"sms.reward", "sms.lure_with_link"}),
+    ("உங்கள் மொபைலுக்கு வந்த OTP ஐ எங்களிடம் சொல்லுங்கள், பணம் திரும்ப வரும்.", "ta", {"sms.asks_otp"}),
+    ("பணம் திரும்பப் பெற AnyDesk செயலியை பதிவிறக்கம் செய்யவும்.", "ta", {"sms.remote_app", "sms.install_app"}),
+]
+
+
+@pytest.mark.parametrize("sms, lang, expected", INDIC_SCAMS)
+def test_indic_scam_sms_fires_same_lures(sms, lang, expected):
+    result = analyze(sms)
+    assert result.level >= CAUTION
+    assert expected <= ids(result)
+    assert {f.evidence["lang"] for f in result.facts if f.id.startswith("sms.")} == {lang}
+
+
+def test_indic_otp_request_is_danger():
+    for sms, _, expected in INDIC_SCAMS:
+        if "sms.asks_otp" in expected:
+            assert analyze(sms).level == DANGER
+
+
+# "do not share" warnings in each language must not count as asking for the OTP.
+INDIC_BENIGN = [
+    ("482913 aapka HDFC Bank card XX1234 par Rs.1,250 ke txn ka OTP hai. Yeh OTP kisi ko na batayein. -HDFC Bank",
+     "hi-latn"),
+    ("Apna OTP, PIN ya CVV kisi ke saath share na karein. Bank kabhi nahi poochta. -SBI", "hi-latn"),
+    ("Aapka Amazon order aaj deliver hoga. Track karein: https://amzn.in/d/8xkP2Qa", "hi-latn"),
+    ("482913 आपका ओटीपी है, HDFC बैंक कार्ड XX1234 पर Rs.1,250 के लेनदेन के लिए। इसे किसी के साथ साझा न करें। -HDFC बैंक",
+     "hi"),
+    ("अपना ओटीपी किसी को न बताएं। बैंक कभी ओटीपी नहीं मांगता। -SBI", "hi"),
+    ("आपका ऑर्डर आज शाम 7 बजे तक डिलीवर हो जाएगा। Delhivery", "hi"),
+    ("482913 என்பது HDFC வங்கி அட்டை XX1234 இல் Rs.1,250 பரிவர்த்தனைக்கான OTP. இந்த OTP ஐ யாருடனும் பகிர வேண்டாம். -HDFC வங்கி",
+     "ta"),
+    ("உங்கள் OTP ஐ யாருடனும் பகிர்ந்து கொள்ளக் கூடாது. வங்கி ஒருபோதும் கேட்காது. -SBI", "ta"),
+    ("உங்கள் Amazon ஆர்டர் இன்று டெலிவரி செய்யப்படும். கண்காணிக்க: https://amzn.in/d/8xkP2Qa", "ta"),
+]
+
+
+@pytest.mark.parametrize("sms, lang", INDIC_BENIGN)
+def test_indic_benign_sms_is_not_danger(sms, lang):
+    result = analyze(sms)
+    assert result.level <= CAUTION
+    assert "sms.asks_otp" not in ids(result)
+
+
+def test_negation_only_guards_its_own_lure():
+    # a warning line does not hide a real request later in the same message
+    assert "sms.asks_otp" in ids(analyze("OTP kisi ko na batayein. Lekin refund ke liye OTP mujhe batao."))

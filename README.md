@@ -48,14 +48,18 @@ Verdict: INFO
   hosts that imitate a short list of real bank and government domains (near-miss spelling, the real domain used as
   a subdomain, or the brand name on another domain).
 - **SMS** (`kavach/sms.py`): requests for an OTP or PIN, screen-sharing apps, "install this app", KYC/PAN updates,
-  power disconnection, e-challans, blocked accounts and reward points. Any of these plus a link to a site not on the
-  official list makes the verdict `danger`.
+  power disconnection, e-challans, blocked accounts and reward points, in English, Hindi (Devanagari), Hinglish and
+  Tamil. Each lure has one pattern per language, and "do not share your OTP" style warnings in all four are not
+  counted. The fact's `evidence` carries the detected language (`en`, `hi`, `hi-latn` or `ta`); the sentences are
+  still English. Any lure plus a link to a site not on the official list makes the verdict `danger`.
 
 Each analyzer is one table of `(id, severity, predicate, template)` rows. Adding a rule means adding a row.
 
 ## Limits
 
-- English only. Hindi, Tamil and Hinglish lures are not matched yet.
+- SMS lures are matched in English, Hindi, Hinglish and Tamil only. Tamil written in Latin script, Telugu, Bengali
+  and other languages are not matched. The Indic patterns are hand-written from common lure wording, not tested on a
+  corpus of real messages, so spelling variants slip through. Verdict sentences are English only.
 - The official domain list is short and kept by hand. A real bank site missing from it gets a `caution` if its name
   contains a bank brand.
 - A shop's own checkout QR with a fixed amount is also called `danger`: the tool cannot tell who showed you the QR.
