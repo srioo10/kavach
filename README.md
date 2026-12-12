@@ -4,7 +4,23 @@ Kavach checks a UPI QR code, a `upi://` payment link or an SMS for the usual sig
 prints a verdict (`info`, `caution` or `danger`) with one plain sentence per reason. It runs offline: no network
 calls, no LLM, nothing is executed. The design is in [DESIGN.md](DESIGN.md); this is step 1 of it.
 
-## Use
+## Use it
+
+Open the web app at https://srioo10.github.io/kavach/ (live once GitHub Pages is switched on for this repo). Paste a
+message, a link or the text of a UPI QR code and press Check, or pick a screenshot or photo of a QR code. The
+verdict comes with one sentence per reason.
+
+The check runs on your phone or computer. The Python engine below runs inside the browser through Pyodide, so
+nothing you paste or pick is sent anywhere. After the first visit it also works offline.
+
+- **Android:** open the page in Chrome and choose "Install app" (or "Add to Home screen"). Kavach then shows up in
+  the share menu, so you can share a suspicious SMS or link straight to it and the check runs at once.
+- **iPhone and laptops:** copy the message and paste it into the page. iOS does not let web apps receive shares.
+
+To run the web app locally: `cd web && python -m http.server`, then open http://localhost:8000. `web/kavach` is a
+symlink to the engine folder, not a copy.
+
+## Use from Python
 
 ```
 pip install -e '.[test]'

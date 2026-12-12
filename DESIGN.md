@@ -39,7 +39,7 @@ input ──classify──► Apk | UpiQr | Link | Sms
 |---|---|---|
 | Disassembly, CFG, IR (`apis`, `strings`, functions) | Meef (C) | one parser, two architectures |
 | Manifest permissions, rules, verdicts, wording | Kavach (Python) | rules change often; no recompiling |
-| Telegram bot / web page | Kavach | thin shell over `analyze(input) -> Verdict` |
+| Web app (`web/`, engine runs in the browser via Pyodide) | Kavach | thin shell over `analyze(input) -> Verdict` |
 
 ## Meef IR contract for APKs (planned)
 
@@ -56,4 +56,4 @@ Same top-level JSON Meef writes for x86, plus `strings`:
 1. UPI, link and SMS analyzers, fact registry, verdict, tests (no samples needed).
 2. Kill test: 3 known Indian SMS-stealer APKs vs 3 F-Droid apps, baksmali + 5 rules as a script. Pass = all 3 caught, 0 false alarms.
 3. Only if 2 passes: Meef smali frontend emitting the contract above, Kavach APK analyzer on top.
-4. Telegram bot, then wording in Hindi and Tamil.
+4. Web app (installable, share target), then wording in Hindi and Tamil.
