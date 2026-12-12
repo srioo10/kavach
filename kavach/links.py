@@ -12,6 +12,7 @@ OFFICIAL = {
     "parivahan.gov.in": "Parivahan (e-challan)", "incometax.gov.in": "Income Tax Department",
     "uidai.gov.in": "UIDAI (Aadhaar)", "npci.org.in": "NPCI", "indiapost.gov.in": "India Post",
     "rbi.org.in": "RBI", "paytm.com": "Paytm", "phonepe.com": "PhonePe",
+    "play.google.com": "Google Play Store", "apps.apple.com": "Apple App Store",
 }
 BRANDS = ["sbi", "hdfc", "icici", "axis", "kotak", "parivahan", "echallan", "incometax", "uidai",
           "aadhaar", "npci", "indiapost", "rbi", "paytm", "phonepe"]

@@ -40,8 +40,8 @@ These are real runs.
 $ python -m kavach "Dear SBI user, your YONO account will be blocked today. Update your PAN card immediately: http://sbi-yono-kyc.in/update"
 Verdict: DANGER
   [danger] It pressures you and then sends you to http://sbi-yono-kyc.in/update, which is not an official site. This is the usual phishing pattern.
-  [caution] It pushes a KYC, PAN or Aadhaar update ('Update your PAN'). Banks do not close accounts over an SMS about KYC.
-  [caution] It says 'account will be blocked'. This is pressure to make you act without thinking.
+  [caution] It pushes a KYC, PAN or Aadhaar update ('Update your PAN'). Check it in the official app or website, not via the link or number in the SMS.
+  [caution] It says 'account will be blocked', which pushes you to act without thinking. Check it in the official app or website, not via the link or number in the SMS.
   [caution] sbi-yono-kyc.in uses the name 'sbi' but is not on our list of that company's real websites.
 
 $ python -m kavach qr.png        # QR for upi://pay?pa=cashback.offer@ybl&pn=PhonePe%20Cashback&am=4999&cu=INR
@@ -63,7 +63,7 @@ Verdict: INFO
 - **Links** (`kavach/links.py`): short-link services, `.apk` downloads, bare IP addresses, punycode hosts, and
   hosts that imitate a short list of real bank and government domains (near-miss spelling, the real domain used as
   a subdomain, or the brand name on another domain).
-- **SMS** (`kavach/sms.py`): requests for an OTP or PIN, screen-sharing apps, "install this app", KYC/PAN updates,
+- **SMS** (`kavach/sms.py`): requests for an OTP or PIN (an OTP for the delivery agent at the door is only a `caution`), screen-sharing apps, "install this app", KYC/PAN updates,
   power disconnection, e-challans, blocked accounts and reward points, in English, Hindi (Devanagari), Hinglish and
   Tamil. Each lure has one pattern per language, and "do not share your OTP" style warnings in all four are not
   counted. The fact's `evidence` carries the detected language (`en`, `hi`, `hi-latn` or `ta`); the sentences are

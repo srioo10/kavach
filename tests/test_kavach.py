@@ -263,3 +263,60 @@ def test_engine_runs_without_opencv():
             "assert kavach.analyze('upi://pay?pa=a@ybl&pn=X&am=10').level == kavach.Severity.DANGER\n"
             "assert kavach.analyze_qr_text('http://bit.ly/x').level == kavach.Severity.CAUTION\n")
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+# --- false-alarm regressions (Dec 12) --------------------------------------
+# The first five are the reported messages. The eight CAUTION ones are written by us to match the reported cases:
+# text alone cannot tell them from a scam, so they stay CAUTION but must point to the official app or website.
+
+CHECK_OFFICIAL = "official app or website, not via the link or number in the SMS"
+
+REGRESSIONS = [
+    ("Your Amazon order will be delivered today. Share the OTP sent on SMS with the delivery agent to receive your "
+     "parcel.", CAUTION, "sms.delivery_otp"),
+    ("आपका पार्सल आज डिलीवर होगा। डिलीवरी एजेंट को ओटीपी बताएं और पार्सल लें।", CAUTION, "sms.delivery_otp"),
+    ("Enter the OTP sent to your mobile on the payment page to complete your IRCTC txn. Do not share it with anyone.",
+     INFO, None),
+    ("Order tracking ke liye hamara app download karein: https://play.google.com/store/apps/details?id=com.example",
+     CAUTION, "sms.install_app"),
+    ("OTP bataein jaldi warna account band", DANGER, "sms.asks_otp"),
+    ("Dear Cardholder, cashback of Rs.500 has been credited to your SBI Card ending 1234. -SBI Card", CAUTION,
+     "sms.reward"),
+    ("Dear Customer, your PAN has been updated in our records for A/c XX5678. -HDFC Bank", CAUTION, "sms.kyc"),
+    ("Dear Customer, KYC of your PNB account is pending. Please complete it through PNB netbanking. -PNB", CAUTION,
+     "sms.kyc"),
+    ("Delhi Traffic Police: an e-challan of Rs.500 has been issued for vehicle DL3CAB1234. Pay at "
+     "https://echallan.parivahan.gov.in", CAUTION, "sms.echallan"),
+    ("Dear Consumer, your Tata Power electricity supply will be disconnected on 15-12-2026 as your bill of Rs.2,340 "
+     "is overdue. Please pay to avoid disconnection. -Tata Power", CAUTION, "sms.disconnection"),
+    ("आपका कार्ड ब्लॉक कर दिया गया है। अधिक जानकारी के लिए 1800 1234 पर कॉल करें।", CAUTION, "sms.account_blocked"),
+    ("Maintenance kaam ke kaaran kal subah 10 se 2 baje tak light band rahegi. -Bijli Vibhag", CAUTION,
+     "sms.disconnection"),
+    ("உங்கள் ஆதார் விவரங்கள் வெற்றிகரமாக புதுப்பிக்கப்பட்டன. -UIDAI", CAUTION, "sms.kyc"),
+]
+
+
+@pytest.mark.parametrize("sms, level, fact_id", REGRESSIONS)
+def test_false_alarm_regressions(sms, level, fact_id):
+    result = analyze(sms)
+    assert result.level == level
+    if fact_id:
+        assert fact_id in ids(result)
+    if level == CAUTION and fact_id not in {"sms.install_app", "sms.delivery_otp"}:  # own wording, tested below
+        assert any(CHECK_OFFICIAL in f.text for f in result.facts if f.id == fact_id)
+
+
+def test_delivery_otp_wording():
+    fact = next(f for f in analyze(REGRESSIONS[0][0]).facts if f.id == "sms.delivery_otp")
+    assert "in person" in fact.text and "never" in fact.text
+    assert "sms.asks_otp" not in ids(analyze(REGRESSIONS[0][0]))
+
+
+def test_lure_does_not_match_across_sentences():
+    # "share" ends one sentence and "PIN" starts the next; they are not one request
+    assert "sms.asks_otp" not in ids(analyze("Please share. PIN code of your area is needed for delivery."))
+
+
+def test_delivery_otp_on_a_call_is_still_danger():
+    # written by us: the courier-scam version of the doorstep OTP
+    assert analyze("Courier: share OTP on call with our delivery agent 9876543210 to reschedule").level == DANGER
