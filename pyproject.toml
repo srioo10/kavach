@@ -1,15 +1,20 @@
 [project]
 name = "kavach"
-version = "0.1.0"
+version = "1.0.0"
 description = "Checks UPI QR codes, payment links and SMS for common scam signs, with region packs (India, US, UK, Brazil, Spanish)"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
-dependencies = ["opencv-python-headless", "numpy"]
+dependencies = ["opencv-python-headless>=4.8,<5", "numpy>=1.26,<3"]
+
+[project.scripts]
+kavach = "kavach.__main__:main"
 
 [project.optional-dependencies]
 test = ["pytest"]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]

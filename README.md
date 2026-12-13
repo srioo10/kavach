@@ -3,13 +3,21 @@
 Kavach reads an SMS, a link or a UPI QR code and tells you if it shows the usual signs of a scam, with one plain
 sentence per reason.
 
-## Try it
+## Install
 
-From the command line:
+Needs Python 3.12 or newer.
 
 ```
-pip install -e '.[test]'
-python -m kavach "Dear SBI user, your YONO account will be blocked today. Update your PAN card immediately: http://sbi-yono-kyc.in/update"
+git clone https://github.com/srioo10/kavach.git
+cd kavach
+python -m venv .venv && . .venv/bin/activate
+pip install .
+```
+
+## Try it
+
+```
+kavach "Dear SBI user, your YONO account will be blocked today. Update your PAN card immediately: http://sbi-yono-kyc.in/update"
 ```
 
 ```
@@ -20,11 +28,14 @@ Verdict: DANGER
   [caution] sbi-yono-kyc.in uses the name 'sbi' but is not on our list of that company's real websites.
 ```
 
-`python -m kavach qr.png` reads a QR code from an image and checks that instead.
+`kavach qr.png` reads a QR code from an image and checks that instead.
 
 The web app is the same engine in the browser. Run `cd web && python -m http.server`, open http://localhost:8000,
 then paste a message or pick a photo of a QR code. On Android you can install it from Chrome and share an SMS
 straight to it. `web/kavach` is a symlink to the engine folder, not a copy.
+
+The `pages` workflow publishes `web/` to GitHub Pages. It only runs while the repository is public, because Pages
+is not available for this private repository on the free plan.
 
 ## What it checks
 
@@ -86,7 +97,7 @@ APK triage was tested twice and failed both times, so it is not in the tool.
 
 Both rule sets were written down before the samples were downloaded.
 
-The SMS, link and UPI checks have a regression suite (`python -m pytest`) built from known scam and benign
+The SMS, link and UPI checks have a regression suite built from known scam and benign
 messages, but no accuracy figure on real-world data.
 
 ## Privacy
@@ -94,6 +105,20 @@ messages, but no accuracy figure on real-world data.
 Everything runs on your device. The web app runs the Python engine in the browser through Pyodide, so nothing you
 paste or pick is uploaded. After the first visit it also works offline.
 
+## Development
+
+```
+pip install -e '.[test]'
+python -m pytest
+```
+
+CI runs the tests on every push.
+
+## Status
+
+Version 1.0.0. The message, link and UPI checks are done and tested. APK checking is not planned after the two
+failed tests above. See [CHANGELOG.md](CHANGELOG.md).
+
 ## Licence
 
-No licence has been chosen yet, so the default applies: all rights reserved.
+MIT, see [LICENSE](LICENSE). `web/vendor/jsQR.js` is Apache-2.0, see `web/vendor/jsQR.LICENSE`.
