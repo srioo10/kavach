@@ -37,7 +37,8 @@ def _amount(p):
         value = Decimal(p["am"])
     except (InvalidOperation, TypeError):
         return None
-    return value if value.is_finite() and value > 0 else None
+    # a lakh crore is far past any UPI limit; huge values like 1e400 also break the rupee formatting
+    return value if value.is_finite() and 0 < value < Decimal("1e12") else None
 
 
 def _payee(p):

@@ -462,3 +462,35 @@ def test_pack_bad_links(url, fact_id):
 def test_short_brand_needs_whole_label(url):
     # "irs" inside "theirs", "ups.com" inside "groups.com" are not brand use
     assert analyze_url(url) == []
+
+
+# --- rough edges (Dec 13) --------------------------------------------------
+
+def test_huge_amount_is_bad_not_a_crash():
+    assert "upi.bad_amount" in ids(analyze("upi://pay?pa=a@ybl&pn=A&am=1e400"))
+
+
+def test_long_message_ending_in_image_name():
+    # Python 3.12's Path.is_file raised "File name too long" here
+    assert analyze("a" * 300 + ".jpg").level == INFO
+
+
+@pytest.mark.parametrize("text", ["otp " * 16000, "delivery agent " * 16000, "a." * 16000,
+                                  "http://" + "a" * 100000 + ".com"])
+def test_long_input_is_fast(text):
+    # each of these took from 20 seconds to minutes before the regex and edit-distance caps
+    import time
+    start = time.monotonic()
+    analyze(text)
+    assert time.monotonic() - start < 5
+
+
+@pytest.mark.parametrize("arg, message", [("   ", "Nothing to check"), ("missing-qr.png", "no such image file")])
+def test_cli_rejects_empty_input_and_missing_image(arg, message):
+    run = subprocess.run([sys.executable, "-m", "kavach", arg], capture_output=True, text=True)
+    assert run.returncode == 1 and message in run.stderr
+
+
+def test_cli_still_checks_a_link_ending_in_png():
+    run = subprocess.run([sys.executable, "-m", "kavach", "bit.ly/x.png"], capture_output=True, text=True)
+    assert run.returncode == 0 and "short-link" in run.stdout

@@ -9,15 +9,16 @@ NEGATIONS = [
 ]
 
 # A delivery OTP asked for on a call, by phone or through a link is the scam, not the doorstep handover.
-NO_CALL = r"(?![^.!?।\n]*\b(?:call|phone|whatsapp|link)\b)"
+# NO_CALL sits after the first word and looks at most 300 characters on, or long texts take minutes.
+NO_CALL = r"(?![^.!?।\n]{0,300}\b(?:call|phone|whatsapp|link)\b)"
 DELIVERY_PERSON = r"(?:delivery (?:agent|boy|executive|partner|person)|courier (?:boy|agent)|at (?:the|your) door(?:step)?)"
 GAP = r"\W+(?:\w+\W+){0,%d}?"
 
 LURES = {
     "sms.delivery_otp": {
-        "en": NO_CALL + r"\b(otp)\b[^.!?\n]{0,60}?(?:\b" + DELIVERY_PERSON
+        "en": r"\b(otp)" + NO_CALL + r"\b[^.!?\n]{0,60}?(?:\b" + DELIVERY_PERSON
               + r"|\b(?:at the time of|on|upon) delivery|\bdelivery ke (?:samay|time))\b"
-              r"|" + NO_CALL + r"\b" + DELIVERY_PERSON + r"\b[^.!?\n]{0,60}?\botp\b",
+              r"|\b" + DELIVERY_PERSON + NO_CALL + r"\b[^.!?\n]{0,60}?\botp\b",
     },
     "sms.asks_otp": {
         "en": r"\b(share|send|tell|give|provide|forward|reply(?: with)?|enter|update)\b" + GAP % 4

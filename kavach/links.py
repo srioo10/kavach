@@ -14,8 +14,9 @@ TWO_PART_SUFFIXES = set(gather("SUFFIXES"))
 BARE_TLDS = "|".join(["com", "org", "net", "ly", "gl", "gd", "at", "cc", "co", "id", "me", "io", "info", "xyz", "top",
                       "site", "online", "live", "link", "app", "apk", "shop", "vip", "club", "icu", "cfd", "sbs",
                       "help", "bond", "win"] + gather("TLDS"))
+# Label length and count are capped (DNS allows 63 and real hosts have few), or "a.a.a..." takes minutes.
 URL_RE = re.compile(
-    rf"(?:https?://[^\s<>\"']+|\b(?:www\.)?(?:[a-z0-9-]+\.)+(?:{BARE_TLDS})\b(?:/[^\s<>\"']*)?)", re.I)
+    rf"(?:https?://[^\s<>\"']+|\b(?:www\.)?(?:[a-z0-9-]{{1,63}}\.){{1,20}}(?:{BARE_TLDS})\b(?:/[^\s<>\"']*)?)", re.I)
 
 
 def find_urls(text):
@@ -51,7 +52,7 @@ def _lookalike(c):
         if re.search(rf"(?:^|[.\-]){re.escape(domain)}(?:[.\-]|$)", host):
             return {"host": host, "imitates": domain, "trick": f"puts {domain} in front of the real site, {reg}"}
         name, real = reg.split(".")[0], domain.split(".")[0]
-        if len(real) >= 6 and _distance(name, real) <= 2:
+        if len(real) >= 6 and abs(len(name) - len(real)) <= 2 and _distance(name, real) <= 2:
             trick = "uses the same name with a different ending" if name == real else "is spelled almost like it"
             return {"host": host, "imitates": domain, "trick": trick}
     if "xn--" in host:

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from kavach import links, sms, upi
@@ -22,7 +23,8 @@ def analyze_qr_text(text):
 def analyze(text_or_image_path):
     """Image -> QR -> UPI or link checks; upi:// text -> UPI checks; anything else -> SMS and link checks."""
     path = Path(text_or_image_path)
-    if path.suffix.lower() in IMAGE_SUFFIXES and path.is_file():
+    # os.path.isfile, not Path.is_file: on Python 3.12 a long message ending in ".jpg" raises "File name too long"
+    if path.suffix.lower() in IMAGE_SUFFIXES and os.path.isfile(path):
         decoded = upi.decode_qr(path)
         if decoded is None:
             return verdict([Fact("qr.unreadable", Severity.CAUTION, {"path": str(path)},

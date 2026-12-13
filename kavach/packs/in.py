@@ -18,13 +18,14 @@ NEGATIONS = [
 
 # Indic patterns use no \b: Python counts Devanagari and Tamil vowel signs as non-word characters.
 IN = r"[^।.!?\n]{0,40}?"  # up to a sentence's worth of words between noun and verb
-NO_CALL = r"(?![^.!?।\n]*(?:कॉल|फोन|फ़ोन|लिंक|\b(?:call|phone|link)\b))"
+# after the first word, never in front (see intl.py)
+NO_CALL = r"(?![^.!?।\n]{0,300}(?:कॉल|फोन|फ़ोन|लिंक|\b(?:call|phone|link)\b))"
 DELIVERY_HI = r"(डिलीवरी|डिलिवरी) ?(एजेंट|बॉय|पार्टनर|वाले|कर्मचारी)"
 DELIVERY_TA = r"(டெலிவரி) ?(ஏஜென்ட்|நபர்|பணியாளர்)"
 
 LURES = {
     "sms.delivery_otp": {
-        "hi": NO_CALL + DELIVERY_HI + IN + r"(ओटीपी|otp)|" + NO_CALL + r"(ओटीपी|otp)" + IN + DELIVERY_HI,
+        "hi": DELIVERY_HI + NO_CALL + IN + r"(ओटीपी|otp)|(ओटीपी|otp)" + NO_CALL + IN + DELIVERY_HI,
         "ta": DELIVERY_TA + IN + r"(ஓடிபி|otp)|(ஓடிபி|otp)" + IN + DELIVERY_TA,
     },
     "sms.asks_otp": {
