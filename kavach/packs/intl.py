@@ -4,7 +4,10 @@
 # asked for ("Enter the OTP on the payment page. Do not share it with anyone."). "next" needs "it/this" so it cannot
 # hide a different lure.
 NEGATIONS = [
-    (r"\b(not|never|don'?t|do not|no one|nobody)\b[^.!?\n]{0,25}$", "before"),
+    # Not "do not delay, share your OTP" or "don't forget to share it": there the "not" belongs to something else.
+    (r"\b(not|never|don'?t|do not|no one|nobody)\b(?:, (?:ever|under any circumstances),)?"
+     r"(?!\W+(?:delay|wait|ignore|hesitate|worry|panic|miss|forget|fail|be)\b)[^.!?,\n]{0,25}$", "before"),
+    (r"\bnever (?:ask|call|text|email|contact)\b[^.!?\n]{0,35}$", "before"),
     (r"\b(do not|don'?t|never)\s+(share|disclose|tell|give|forward)\s+(it|this|them)\b", "next"),
 ]
 

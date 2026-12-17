@@ -1,5 +1,6 @@
 import ipaddress
 import re
+import unicodedata
 from urllib.parse import urlsplit
 
 from kavach.facts import Severity, run_rules
@@ -14,9 +15,17 @@ TWO_PART_SUFFIXES = set(gather("SUFFIXES"))
 BARE_TLDS = "|".join(["com", "org", "net", "ly", "gl", "gd", "at", "cc", "co", "id", "me", "io", "info", "xyz", "top",
                       "site", "online", "live", "link", "app", "apk", "shop", "vip", "club", "icu", "cfd", "sbs",
                       "help", "bond", "win"] + gather("TLDS"))
+# Latin, Greek and Cyrillic, so a host with one swapped look-alike letter is still read as a link.
+HOST_LETTERS = "a-z0-9\u00df-\u024f\u0370-\u052f"
 # Label length and count are capped (DNS allows 63 and real hosts have few), or "a.a.a..." takes minutes.
 URL_RE = re.compile(
-    rf"(?:https?://[^\s<>\"']+|\b(?:www\.)?(?:[a-z0-9-]{{1,63}}\.){{1,20}}(?:{BARE_TLDS})\b(?:/[^\s<>\"']*)?)", re.I)
+    rf"(?:https?://[^\s<>\"']+|\b(?:www\.)?(?:[{HOST_LETTERS}-]{{1,63}}\.){{1,20}}(?:{BARE_TLDS})\b(?:/[^\s<>\"']*)?)", re.I)
+
+
+def clean(text):
+    """The text as a person and a browser see it: plain letters for styled ones, no invisible characters, one kind of dot."""
+    text = unicodedata.normalize("NFKC", text).replace("\u3002", ".")
+    return " ".join(re.sub("[\u00ad\u200b\u2060\ufeff]", "", text).split())
 
 
 def find_urls(text):
@@ -49,10 +58,11 @@ def _lookalike(c):
         return None
     reg = _registered(host)
     for domain in OFFICIAL:
-        if re.search(rf"(?:^|[.\-]){re.escape(domain)}(?:[.\-]|$)", host):
+        if re.search(rf"(?:^|[.\-@]){re.escape(domain)}(?:[.\-@]|$)", c["front"] + host):
             return {"host": host, "imitates": domain, "trick": f"puts {domain} in front of the real site, {reg}"}
         name, real = reg.split(".")[0], domain.split(".")[0]
-        if len(real) >= 6 and abs(len(name) - len(real)) <= 2 and _distance(name, real) <= 2:
+        near = 1 if len(real) < 8 else 2  # "usbank" is two letters from "nubank" and both are real
+        if len(real) >= 6 and abs(len(name) - len(real)) <= near and _distance(name, real) <= near:
             trick = "uses the same name with a different ending" if name == real else "is spelled almost like it"
             return {"host": host, "imitates": domain, "trick": trick}
     if "xn--" in host:
@@ -91,15 +101,22 @@ RULES = [
 
 
 def analyze_url(url):
-    parts = urlsplit(url if "://" in url else "http://" + url)
-    host = (parts.hostname or "").lower().removeprefix("www.")
+    # browsers read \ as /, so https://evil.com\\@sbi.co.in opens evil.com
+    address = url.replace("\\", "/")
+    try:
+        parts = urlsplit(address if "://" in address else "http://" + address)
+    except ValueError:  # "http://[a"
+        return []
+    host = (parts.hostname or "").lower().rstrip(".").removeprefix("www.")
+    if not host.isascii():
+        host = ".".join(x if x.isascii() else "xn--" + x.encode("punycode").decode() for x in host.split("."))
     try:
         ipaddress.ip_address(host)
         ip = True
     except ValueError:
         ip = False
-    return run_rules(RULES, {"url": url, "host": host, "path": parts.path, "ip": ip, "official": _official(host)})
+    return run_rules(RULES, {"url": url, "host": host, "front": parts.netloc.lower().rpartition("@")[0][:300] + "@", "path": parts.path, "ip": ip, "official": _official(host)})
 
 
 def analyze_text(text):
-    return [fact for url in dict.fromkeys(find_urls(text)) for fact in analyze_url(url)]
+    return [fact for url in dict.fromkeys(find_urls(clean(text))) for fact in analyze_url(url)]

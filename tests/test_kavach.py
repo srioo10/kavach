@@ -494,3 +494,44 @@ def test_cli_rejects_empty_input_and_missing_image(arg, message):
 def test_cli_still_checks_a_link_ending_in_png():
     run = subprocess.run([sys.executable, "-m", "kavach", "bit.ly/x.png"], capture_output=True, text=True)
     assert run.returncode == 0 and "short-link" in run.stdout
+
+
+# Ways to slip past the checks, each one seen to work before it was fixed.
+@pytest.mark.parametrize("text", [
+    "Your SBI account is blocked. Update at https://evil.com\\@sbi.co.in",       # browsers read \ as /, so this opens evil.com
+    "https://sbi.co.in@evil.com/login",                                         # everything before @ is ignored
+    "Verify your account at https://sb\u0456.com",                              # Cyrillic i
+    "Verify at b\u0430rclays.com",                                              # Cyrillic a, no https://
+    "Visit sbi.co.in\u3002example.com/login",                                   # browsers read the ideographic full stop as a dot
+    "Do not delay, share your OTP with our executive now.",
+    "Don't forget to share the OTP with our agent",
+    "Share your O\u200bTP now",                                                  # invisible space inside the word
+    "Share your \U0001d40e\U0001d413\U0001d40f now",                             # "OTP" in maths letters
+    "Refund approved! Open upi://pay?pa=scam@ybl&pn=SBI%20Refund&am=5000 to receive your money.",
+])
+def test_evasion_is_danger(text):
+    v = analyze(text)
+    assert v.level == Severity.DANGER, v
+    assert not any(f.id == "link.official" for f in v.facts)
+
+
+@pytest.mark.parametrize("text", ["http://[a", "Look: https://[x]y/", "upi://[a", "upi://pay?pa=x@y&am=%ZZ"])
+def test_broken_links_do_not_crash(text):
+    analyze(text)
+
+
+def test_backslash_does_not_make_a_site_official():
+    assert "link.official" not in ids(analyze("https://evil.com\\.sbi.co.in/login"))
+
+
+def test_a_repeated_upi_field_is_not_trusted():
+    for q in ("am=&am=50000", "am=1&am=50000"):
+        assert [f.id for f in analyze("upi://pay?pa=scam@ybl&pn=Shop&" + q).facts] == ["upi.malformed"]
+
+
+@pytest.mark.parametrize("text", [
+    "https://usbank.com", "https://tdbank.com", "https://sbi.co.in./login", "Never share your OTP with anyone.",
+    "We will never call, text or email you to share your OTP.", "Do not click on links or share your OTP.",
+])
+def test_ordinary_text_is_not_danger(text):
+    assert analyze(text).level != Severity.DANGER

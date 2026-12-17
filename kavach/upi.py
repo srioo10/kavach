@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from kavach.facts import Severity, run_rules
 
+URI_RE = re.compile(r"\bupi://[^\s<>\"']+", re.I)
 FIELDS = ("pa", "pn", "am", "cu", "tn", "mc", "mode")
 # UPI is India's, so the payee words live in the India pack ("in" is a keyword, hence importlib).
 OFFICIAL_WORDS = re.compile(importlib.import_module("kavach.packs.in").UPI_OFFICIAL_WORDS, re.I)
@@ -25,10 +26,15 @@ def format_inr(amount):
 
 def parse(uri):
     """Return the UPI fields of a upi://pay URI, or None if it is not one."""
-    parts = urlsplit(uri.strip())
+    try:
+        parts = urlsplit(uri.strip())
+    except ValueError:
+        return None
     if parts.scheme.lower() != "upi" or parts.netloc.lower() != "pay":
         return None
     query = parse_qs(parts.query, keep_blank_values=True)
+    if any(len(query.get(k, [])) > 1 for k in FIELDS):  # apps disagree on which one counts
+        return None
     return {k: query[k][0].strip() if k in query else None for k in FIELDS}
 
 

@@ -1,7 +1,6 @@
 import re
-import unicodedata
 
-from kavach import links
+from kavach import links, upi
 from kavach.facts import Severity, run_rules
 from kavach.packs import gather
 
@@ -105,7 +104,9 @@ def detect_lang(text):
 
 
 def analyze_text(text):
-    text = " ".join(unicodedata.normalize("NFC", text).split())
+    text = links.clean(text)
+    payments = [u.rstrip(".,;:!?)]") for u in upi.URI_RE.findall(text)]
+    text = upi.URI_RE.sub(" ", text)
     words = links.URL_RE.sub(" ", text)  # lures are read from the words, not from inside links
     lang = detect_lang(words)
     facts = run_rules(RULES, {"text": words, "lang": lang})
@@ -114,4 +115,5 @@ def analyze_text(text):
     link_facts = links.analyze_text(text)
     official = {f.evidence["url"] for f in link_facts if f.id == "link.official"}
     unofficial = [u for u in links.find_urls(text) if u not in official]
-    return facts + run_rules(COMBO, {"lures": [f.id for f in facts], "unofficial": unofficial, "lang": lang}) + link_facts
+    return (facts + run_rules(COMBO, {"lures": [f.id for f in facts], "unofficial": unofficial, "lang": lang}) + link_facts
+            + [f for u in payments for f in upi.analyze_uri(u)])
