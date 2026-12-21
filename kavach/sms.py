@@ -1,6 +1,6 @@
 import re
 
-from kavach import links, upi
+from kavach import links, reads, upi
 from kavach.facts import Severity, run_rules
 from kavach.packs import gather
 
@@ -99,6 +99,18 @@ COMBO = [
 ]
 
 
+# The patterns above are rules someone wrote; this is what real reported scams have in common.
+READS = [
+    ("sms.reads_like_scam", Severity.CAUTION, lambda c: {**c["reads"], "lang": "en"} if c["reads"] and not c["reads"]["sure"] else None,
+     "It is worded like scam texts that people have reported ({words}). Don't use the link or number in it."),
+    ("sms.reads_very_like_scam", Severity.DANGER, lambda c: {**c["reads"], "lang": "en"} if c["reads"] and c["reads"]["sure"] else None,
+     "It is worded almost exactly like scam texts that people have reported ({words}). Don't use the link or number in it."),
+]
+# "Enter OTP 4512 to log in" brings you a code. "Send us the OTP" takes one from you.
+BRINGS_CODE = re.compile(r"\b(?:otp|code|password)\b\W*(?:\w+\W+){0,8}?(?:is\b)?\W*\d{4,8}\b|\b\d{4,8}\b\W+(?:\w+\W+){0,3}?(?:otp|code|password)\b", re.I)
+TAKES_CODE = re.compile(r"\b(?:reply|forward|send|tell|call|whatsapp|share (?:it |this |the )?(?:\w+ )?(?:with (?:us|me|our)|to))\b", re.I)
+
+
 def detect_lang(text):
     return next(lang for lang, regex in LANG_RES if regex.search(text))
 
@@ -112,8 +124,10 @@ def analyze_text(text):
     facts = run_rules(RULES, {"text": words, "lang": lang})
     fired = {f.id for f in facts}
     facts = [f for f in facts if not any(REPLACES.get(r) == f.id for r in fired)]
+    if BRINGS_CODE.search(words) and not links.find_urls(text) and not TAKES_CODE.search(re.sub(r"(?i)\b(?:do not|don't|never|not to)\b(?:\W+\w+){0,2}", "", words)):
+        facts = [f for f in facts if f.id != "sms.asks_otp"]
     link_facts = links.analyze_text(text)
     official = {f.evidence["url"] for f in link_facts if f.id == "link.official"}
     unofficial = [u for u in links.find_urls(text) if u not in official]
-    return (facts + run_rules(COMBO, {"lures": [f.id for f in facts], "unofficial": unofficial, "lang": lang}) + link_facts
+    return (facts + run_rules(READS, {"reads": reads.level(text[:5000])}) + run_rules(COMBO, {"lures": [f.id for f in facts], "unofficial": unofficial, "lang": lang}) + link_facts
             + [f for u in payments for f in upi.analyze_uri(u)])

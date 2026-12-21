@@ -355,7 +355,7 @@ PACK_SCAMS = {
         ("Your item is at our warehouse, where it will be held until [date]. Visit [website].", CAUTION,
          "sms.parcel_fee", "en"),
         ("As you may be aware, your package has now reached the customs office and requires customs duty payment to "
-         "proceed with the delivery process.", CAUTION, "sms.parcel_fee", "en"),
+         "proceed with the delivery process.", DANGER, "sms.parcel_fee", "en"),
         # quoted: PSNI "WhatsApp family impersonation scam"
         ("Mum I've changed number from provider this is my new number you can delete my old number ok xx", CAUTION,
          "sms.new_number", "en"),
@@ -535,3 +535,36 @@ def test_a_repeated_upi_field_is_not_trusted():
 ])
 def test_ordinary_text_is_not_danger(text):
     assert analyze(text).level != Severity.DANGER
+
+
+@pytest.mark.parametrize("sms", ["Your password reset is pending. Enter OTP: 8541. Never share with others. Valid for 15 min only.",
+                                 "To complete registration, enter OTP: 1359. This code expires in 2 minutes only, do not share with anyone.",
+                                 "SBI: Update your phone number with OTP 5432. Limited time, do not share."])
+def test_a_text_that_brings_you_a_code_is_fine(sms):
+    assert analyze(sms).level == INFO
+
+
+@pytest.mark.parametrize("sms", ["You will get OTP 5512 now, send the OTP to me on WhatsApp", "Share OTP 4412 with our agent on call to stop the block",
+                                 "Enter OTP 1234 at http://sbi-verify.top/x"])
+def test_a_text_that_wants_the_code_is_not(sms):
+    assert analyze(sms).level == DANGER
+
+
+def test_scams_without_any_known_lure_are_caught_by_their_wording():
+    got = analyze("We attempted to reach you regarding your vehicle's extended warranty. Final notice, act now to claim your benefits, visit http://claim-now.top")
+    fact = next(f for f in got.facts if f.id.startswith("sms.reads_"))
+    assert "'" in fact.text and fact.evidence["words"]
+
+
+@pytest.mark.parametrize("sms", ["INR 3,930.95 spent on ICICI Bank Card XX4192 on 12-Jun-23 at AZUKII BISTRO. Avl Lmt: INR 1,12,528.47.",
+                                 "Your order is out for delivery and will reach you by 6 pm today.", "are we still on for lunch tomorrow? i can pick you up at 1", "ok"])
+def test_everyday_texts_stay_quiet(sms):
+    assert analyze(sms).level == INFO
+
+
+def test_the_web_app_loads_every_engine_file():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    for page in ("web/app.js", "web/sw.js"):
+        listed = (root / page).read_text()
+        assert all(f'"{f.stem}"' in listed for f in (root / "kavach").glob("*.py") if f.stem != "__main__")

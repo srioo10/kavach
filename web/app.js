@@ -1,6 +1,6 @@
 // Runs the Python engine (kavach/*.py) in the browser with Pyodide. Nothing leaves the device.
 // shortcut: hand-kept file list, add new engine modules and packs here (packs also in kavach/packs/__init__.py CODES)
-const ENGINE = ["__init__", "analyze", "facts", "links", "sms", "upi",
+const ENGINE = ["__init__", "analyze", "facts", "links", "reads", "sms", "upi", "weights",
   ...["__init__", "intl", "in", "us", "gb", "br", "es"].map((n) => `packs/${n}`)];
 const HEADLINE = {
   danger: "Danger: this looks like a scam",

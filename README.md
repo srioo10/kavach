@@ -1,7 +1,16 @@
 # Kavach
 
-Kavach reads an SMS, a link or a UPI QR code and tells you if it shows the usual signs of a scam, with one plain
-sentence per reason.
+Kavach reads an SMS, a link or a UPI QR code and tells you if it's a scam, with one plain sentence per reason. It runs
+fully on your device: a set of rules for seven languages, plus a small model that learned what real scam texts sound
+like. The model is 146 KB of plain Python, so the same engine works in the terminal and offline in the browser.
+
+Tested on messages it had never seen:
+
+| | Warned | Called danger |
+|---|---|---|
+| 948 scam texts that people reported | 63% | 47% |
+| 2,706 texts from a real Indian inbox (bank alerts, OTPs, deliveries, chats) | 1.3% | 0.3% |
+| 489 ordinary chats | 0.2% | 0% |
 
 ## Install
 
@@ -42,6 +51,8 @@ is not available for this private repository on the free plan.
 - **Messages.** Requests for an OTP or PIN, screen-sharing apps, "install this app", KYC or PAN updates, power
   cuts, traffic fines, blocked accounts, prizes, held parcels, tax refunds, unpaid tolls, "new number" texts, money
   "sent by mistake" and job offers. A "do not share your OTP" warning is not counted as a request.
+- **Wording.** A word model trained on reported scam texts catches the ones no rule describes, and shows you the words
+  that gave it away. English only.
 - **Links.** Short-link services, `.apk` downloads, bare IP addresses, punycode hosts, and sites that imitate a
   known bank, courier or government domain (a near-miss spelling, the real name as a subdomain, or the brand name on
   another domain).
@@ -74,11 +85,9 @@ From Python, `kavach.analyze(text_or_image_path)` returns `Verdict(level, facts)
 
 ## What it does not do
 
-- It does not check APK files. See the results below.
+- It does not check APK files. See [below](#apk-checking).
 - It does not open links, look anything up online, run code or use a language model. It only reads the text.
 - A clean verdict means no known sign was found. It does not mean the message is safe.
-- Patterns are hand-written from official scam warnings and common wording. They have not been measured on a corpus
-  of real messages, so new wording and spelling variants slip through.
 - Messages in Telugu, Bengali, French, German, Tamil in Latin script and other languages are not matched. Verdict
   sentences are English only.
 - Official site lists are short and kept by hand. A real bank missing from the list gets a `caution` if its name
@@ -86,7 +95,16 @@ From Python, `kavach.analyze(text_or_image_path)` returns `Verdict(level, facts)
 - A shop's own checkout QR with a fixed amount is also called `danger`, because the tool cannot tell who showed you
   the QR.
 
-## Results
+## How it was measured
+
+`tools/train.py` trains the word model and prints the table at the top. The scams come from
+[scam-shield-sms](https://huggingface.co/datasets/rasheq/scam-shield-sms) (CC BY 4.0), which builds on the reports collected by
+[Agarwal et al., IMC 2025](https://doi.org/10.1145/3730567.3764431) and [Nahapetyan et al., IEEE S&P 2024](https://github.com/wspr-ncsu/sms-phishing).
+The inbox is a [public sample](https://huggingface.co/datasets/gandharvbakshi/SMS-dataset-sample-10k) of one person's. Texts that share
+a template with the training part were kept out of the test. Rules alone caught 24% and called 1.2% of the inbox dangerous. Some
+"missed" scams are real bank texts that people reported anyway.
+
+## APK checking
 
 APK triage was tested twice and failed both times, so it is not in the tool.
 
@@ -96,9 +114,6 @@ APK triage was tested twice and failed both times, so it is not in the tool.
   APKs (the bar was 5) and also flagged the F-Droid client (the bar was 0 false alarms).
 
 Both rule sets were written down before the samples were downloaded.
-
-The SMS, link and UPI checks have a regression suite built from known scam and benign
-messages, but no accuracy figure on real-world data.
 
 ## Privacy
 
@@ -116,7 +131,7 @@ CI runs the tests on every push.
 
 ## Status
 
-Version 1.0.0. The message, link and UPI checks are done and tested. APK checking is not planned after the two
+Version 1.1.0. The message, link and UPI checks are done and tested. APK checking is not planned after the two
 failed tests above. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
